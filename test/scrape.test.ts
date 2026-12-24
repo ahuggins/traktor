@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import {findRun, newRun, unfinishedRuns} from '../src/runs'
 import {scrape} from '../src/scrape'
+import {readSkipped} from '../src/skipped'
 
 const fixture = readFileSync(path.resolve(__dirname, 'fixtures/results-page.html'), 'utf8')
 const pagination = '<ul class="pagination pagination-md"><li><a href="/auction_results?page=3">Last</a></li></ul>'
@@ -52,6 +53,9 @@ describe('scrape', () => {
     expect(finished).to.include({status: 'finished', lastError: null})
     expect(finished.output).to.deep.equal({jsonl: 'listings.jsonl', csv: null})
     expect(finished.pageLog!.map(({page, found, saved}) => [page, found, saved])).to.deep.equal([[1, 3, 3], [2, 3, 0], [3, 3, 0]])
+    const skipped = readSkipped(directory, name)
+    expect(skipped.map(({page, first_page, differences}) => [page, first_page, differences.length]))
+      .to.deep.equal([[2, 1, 0], [2, 1, 0], [2, 1, 0], [3, 1, 0], [3, 1, 0], [3, 1, 0]])
     expect(finished.listings).to.deep.equal({found: 9, saved: 3})
     expect(readFileSync(path.join(directory, name, 'listings.jsonl'), 'utf8').trimEnd().split('\n')).to.have.length(3)
   })

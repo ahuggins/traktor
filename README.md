@@ -85,7 +85,7 @@ Run `bin/dev scrape` to save the search open in Chrome, or give it the address o
 
 `bin/dev scrape "https://www.machinerypete.com/auction_results?category=tractors"`
 
-Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` (and `listings.csv` if you chose CSV) and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `bin/dev setup`. If a run stops, `bin/dev resume` carries on with it. If more than one run is unfinished, you pick from a list.
+Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` (and `listings.csv` if you chose CSV), a `skipped.jsonl` saying why any listing was left out, and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `bin/dev setup`. If a run stops, `bin/dev resume` carries on with it. If more than one run is unfinished, you pick from a list.
 
 This is probably what you are most interested in.
 

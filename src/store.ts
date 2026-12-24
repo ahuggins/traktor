@@ -16,13 +16,25 @@ export function readListings(filepath: string): Listing[] {
   })
 }
 
-/** Appends the listings that aren't in the file yet and returns how many were added */
-export function saveListings(filepath: string, listings: Listing[]): number {
+/** A listing that wasn't saved because it matched one already in the file */
+export interface Skipped {
+  listing: Listing
+  /** the saved one it matched, and where that is in the file */
+  original: Listing
+  index: number
+}
+
+/** Appends the listings that aren't in the file yet, and reports the ones that were */
+export function saveListings(filepath: string, listings: Listing[]): {added: number; skipped: Skipped[]} {
   const content = existsSync(filepath) ? readFileSync(filepath, 'utf8') : ''
-  const saved = new Set(readListings(filepath).map(listing => listing.id))
+  const saved = new Map(readListings(filepath).map((original, index) => [original.id, {original, index}]))
 
   const added = listings.filter(listing => !saved.has(listing.id))
+  const skipped = listings.flatMap(listing => {
+    const match = saved.get(listing.id)
+    return match ? [{listing, ...match}] : []
+  })
   const lineBreak = content && !content.endsWith('\n') ? '\n' : ''
   appendFileSync(filepath, lineBreak + added.map(listing => `${JSON.stringify(listing)}\n`).join(''))
-  return added.length
+  return {added: added.length, skipped}
 }

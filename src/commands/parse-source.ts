@@ -25,7 +25,7 @@ export default class ParseSource extends Command {
       return
     }
 
-    const added = saveListings(filepath, listings)
+    const {added} = saveListings(filepath, listings)
     this.log(`Saved ${added} of ${listings.length} listings to ${filename}`)
   }
 }

@@ -2,6 +2,7 @@ import path from 'node:path'
 
 import {Listing, parseListings} from './parser'
 import {Run, runFolder, saveRun} from './runs'
+import {recordSkipped} from './skipped'
 import {saveListings} from './store'
 
 const cheerio = require('cheerio')
@@ -77,7 +78,8 @@ async function savePages(run: Run, output: string, options: Options): Promise<vo
 
     // a search resumed days later may have grown more pages
     pages.expected = Math.max(pages.expected ?? 1, lastPage(source))
-    const added = saveListings(output, listings)
+    const {added, skipped} = saveListings(output, listings)
+    recordSkipped(directory, run, pages.next, skipped)
     log(`Page ${pages.next} of ${pages.expected}: saved ${added} of ${listings.length} listings`)
     totals.found += listings.length
     totals.saved += added
