@@ -1,7 +1,7 @@
 import {Command, Flags} from '@oclif/core'
 import GetSource from './GetSource'
 import GetPageLimit from './GetPageLimit'
-import ParseSource from './ParseSource'
+import ParseSource from './parse-source'
 const { exec } = require("child_process");
 import {createInterface} from 'node:readline/promises'
 

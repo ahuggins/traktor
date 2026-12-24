@@ -57,7 +57,7 @@ Most things should be installed now, there are a couple other tools that are req
 
 Simply run:
 
-`bin/dev Ready`
+`bin/dev ready`
 
 What this is doing is checking to see if you have [Homebrew](https://brew.sh/) installed, if you do it does nothing, if you dont it tries to install it.
 

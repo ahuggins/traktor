@@ -2,7 +2,7 @@ import {expect} from 'chai'
 import {existsSync, readFileSync, rmSync} from 'node:fs'
 import path from 'node:path'
 
-import ParseSource from '../../src/commands/ParseSource'
+import ParseSource from '../../src/commands/parse-source'
 import {parseListings} from '../../src/parser'
 
 const root = path.resolve(__dirname, '../..')
@@ -77,7 +77,7 @@ describe('ParseSource', () => {
   // ParseSource writes to the project root
   const name = `test-output-${process.pid}`
   const output = path.join(root, `${name}.jsonl`)
-  // called the same way SingleRun calls it
+  // called the same way a command calls it
   const parse = (html = source) => ParseSource.run(['--source', html, '--file', name, '--url', url], root)
 
   afterEach(() => rmSync(output, {force: true}))
