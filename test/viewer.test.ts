@@ -1,7 +1,7 @@
 import {expect} from 'chai'
-import {spawnSync} from 'node:child_process'
+import {spawn, spawnSync} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {mkdtempSync, readFileSync, rmSync, utimesSync} from 'node:fs'
 import {request, Server} from 'node:http'
 import type {AddressInfo} from 'node:net'
 import os from 'node:os'
@@ -17,13 +17,18 @@ const fixture = readFileSync(path.resolve(__dirname, 'fixtures/results-page.html
 describe('viewer', () => {
   let directory: string
   let server: Server
+  const launched: string[] = []
+  const stopped: string[] = []
   const run = newRun(new URLSearchParams('category=tractors'))
 
   before(async () => {
     directory = mkdtempSync(path.join(os.tmpdir(), 'traktor-'))
     saveRun(directory, run)
     saveListings(path.join(runFolder(directory, run.name), run.output.jsonl), parseListings(fixture))
-    server = createViewer(directory)
+    server = createViewer(directory, name => {
+      launched.push(name)
+      return () => stopped.push(name)
+    })
     await once(server.listen(0, '127.0.0.1'), 'listening')
   })
 
@@ -32,9 +37,9 @@ describe('viewer', () => {
     rmSync(directory, {recursive: true, force: true})
   })
 
-  const get = (address: string, host = 'localhost') =>
+  const get = (address: string, host = 'localhost', method = 'GET', headers: Record<string, string> = {}) =>
     new Promise<{status: number; body: string}>((resolve, reject) => {
-      request({port: (server.address() as AddressInfo).port, path: address, headers: {host}}, response => {
+      request({port: (server.address() as AddressInfo).port, path: address, method, headers: {host, ...headers}}, response => {
         let body = ''
         response.on('data', chunk => (body += chunk))
         response.on('end', () => resolve({status: response.statusCode!, body}))
@@ -56,6 +61,65 @@ describe('viewer', () => {
     const ended = spawnSync(process.execPath, ['-e', '']).pid
     saveRun(directory, {...run, pid: ended})
     expect(await running()).to.equal(false)
+  })
+
+  it('resumes a run only when the page asks, and only once', async () => {
+    saveRun(directory, {...run, pid: null})
+    const post = async (headers: Record<string, string>) =>
+      (await get(`/api/runs/${run.name}/resume`, 'localhost', 'POST', headers)).status
+
+    expect(await post({})).to.equal(403)
+    expect(await post({'x-traktor': 'resume', origin: 'https://example.com'})).to.equal(403)
+    expect(launched).to.deep.equal([])
+
+    expect(await post({'x-traktor': 'resume', origin: 'http://localhost'})).to.equal(202)
+    expect(await post({'x-traktor': 'resume'})).to.equal(409)
+    expect(launched).to.deep.equal([run.name])
+    expect(JSON.parse((await get('/api/runs')).body).runs[0].running).to.equal(true)
+  })
+
+  const stop = async () =>
+    (await get(`/api/runs/${run.name}/stop`, 'localhost', 'POST', {'x-traktor': 'stop'})).status
+
+  it('stops the run it started', async () => {
+    expect(await stop()).to.equal(202)
+    expect(stopped).to.deep.equal([run.name])
+    const [saved] = JSON.parse((await get('/api/runs')).body).runs
+    expect(saved).to.include({running: false, lastError: 'Stopped from the website'})
+    expect(await stop()).to.equal(409)
+  })
+
+  it('stops a scrape started in a terminal, and never another kind of process', async () => {
+    const wait = 'setTimeout(() => {}, 10000)'
+    const other = spawn(process.execPath, ['-e', wait])
+    const scrape = spawn(process.execPath, ['-e', wait, 'bin/run', 'scrape'])
+    await Promise.all([once(other, 'spawn'), once(scrape, 'spawn')])
+
+    saveRun(directory, {...run, pid: other.pid!})
+    expect(await stop()).to.equal(409)
+    expect(other.exitCode ?? other.signalCode).to.equal(null)
+
+    const exited = once(scrape, 'exit')
+    saveRun(directory, {...run, pid: scrape.pid!})
+    expect(await stop()).to.equal(202)
+    await exited
+    other.kill()
+  })
+
+  it('makes a CSV when one is asked for, and brings it up to date', async () => {
+    const folder = runFolder(directory, run.name)
+    const csv = path.join(folder, 'listings.csv')
+    const hasCsv = async () => JSON.parse((await get('/api/runs')).body).runs[0].hasCsv
+    expect(await hasCsv()).to.equal(false)
+
+    const lines = async () => (await get(`/files/${run.name}/listings.csv`)).body.trimEnd().split('\n').length
+    expect(await lines()).to.equal(4)
+    expect(await hasCsv()).to.equal(true)
+
+    // as though the CSV was written before the latest listing was saved
+    saveListings(path.join(folder, run.output.jsonl), [{...parseListings(fixture)[0], id: 'later'}])
+    utimesSync(csv, new Date(0), new Date(0))
+    expect(await lines()).to.equal(5)
   })
 
   it('serves nothing else', async () => {
