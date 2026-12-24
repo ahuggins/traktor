@@ -10,8 +10,8 @@ concurrency: build-${{ github.ref }}
 
 jobs:
   build:
-    # the people using Traktor are on Macs
-    runs-on: macos-latest
+    # the people using Traktor are on Macs, but Mac runners can be slow to get
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.pack.outputs.version }}
     steps:
