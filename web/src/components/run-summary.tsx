@@ -16,15 +16,6 @@ import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
 import {Listing, pages, Run, shortWhen, status, title, webLink, when} from '@/runs'
 
 export function RunSummary({run, listings}: {run: Run; listings: Listing[] | null}) {
-  // null while the listings are still loading, so a zero is never shown before it is known
-  const missing = (key: 'price' | 'hours' | 'serial_number') => listings?.filter(listing => listing[key] === null).length ?? null
-  const quality: Array<[string, number | null]> = [
-    ['Duplicates skipped', run.listings.found - run.listings.saved],
-    ['Missing price', missing('price')],
-    ['hours', missing('hours')],
-    ['serial', missing('serial_number')],
-  ]
-
   return (
     <section className="space-y-3">
       {/* one row: the files sit between the status and the command, which is shortened if space runs out */}
@@ -69,7 +60,8 @@ export function RunSummary({run, listings}: {run: Run; listings: Listing[] | nul
 function RunDetails({run, listings, children}: {run: Run; listings: Listing[] | null; children: ReactNode}) {
   // null while the listings are still loading, so a zero is never shown before it is known
   const missing = (key: 'price' | 'hours' | 'serial_number') => listings?.filter(listing => listing[key] === null).length ?? null
-  const quality: Array<[string, number | null]> = [
+  const quality: Array<[string, number | string | null]> = [
+    ['Pages', `${run.pages.completed.toLocaleString()} of ${run.pages.expected?.toLocaleString() ?? '?'}`],
     ['Duplicates skipped', run.listings.found - run.listings.saved],
     ['Missing price', missing('price')],
     ['Missing hours', missing('hours')],

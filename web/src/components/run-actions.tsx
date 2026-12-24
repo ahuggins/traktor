@@ -13,7 +13,7 @@ export function ResumeButton({run}: {run: Run}) {
 
 export function StopButton({run}: {run: Run}) {
   return (
-    <ActionButton run={run} action="stop" label="Stop" busy="Stopping…" icon={<Square />}
+    <ActionButton run={run} action="stop" label="Stop" busy="Stopping…" icon={<Square className="size-3 fill-current" />}
       className="bg-red-700 text-white hover:bg-red-800" />
   )
 }
