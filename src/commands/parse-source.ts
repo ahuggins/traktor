@@ -1,8 +1,8 @@
 import {Command, Flags} from '@oclif/core'
-import {appendFileSync, existsSync, readFileSync} from 'node:fs'
 import path from 'node:path'
 
 import {parseListings} from '../parser'
+import {saveListings} from '../store'
 
 export default class ParseSource extends Command {
   static description = 'Parse source sent to it'
@@ -25,15 +25,7 @@ export default class ParseSource extends Command {
       return
     }
 
-    // Skip sales an earlier page or run already saved
-    const saved = new Set(
-      existsSync(filepath)
-        ? readFileSync(filepath, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line).id)
-        : [],
-    )
-    const added = listings.filter(listing => !saved.has(listing.id))
-
-    appendFileSync(filepath, added.map(listing => `${JSON.stringify(listing)}\n`).join(''))
-    this.log(`Saved ${added.length} of ${listings.length} listings to ${filename}`)
+    const added = saveListings(filepath, listings)
+    this.log(`Saved ${added} of ${listings.length} listings to ${filename}`)
   }
 }

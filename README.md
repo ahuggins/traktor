@@ -69,6 +69,12 @@ Ideally this should be done by running this command, but once those are installe
 
 ## Scraping data
 
+Run `bin/dev scrape` to save the search open in Chrome, or give it the address of a search, in quotes:
+
+`bin/dev scrape "https://www.machinerypete.com/auction_results?category=tractors"`
+
+Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `bin/dev setup`. If a run stops, `bin/dev resume` carries on with it. If more than one run is unfinished, you pick from a list.
+
 This is probably what you are most interested in.
 
 There are a couple things that are weird, and we may have to make some adjustments.
