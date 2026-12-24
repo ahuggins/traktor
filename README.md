@@ -47,6 +47,14 @@ Now you will want to `cd traktor` to enter that folder. (You only want to `git c
 
 Because this is a Node application (essentially) we need some dependencies in order to run our application. So you will need to run `npm install` in the directory. You will only need to do this after `git pull` in the future.
 
+### Install the `traktor` command
+
+After `npm install`, run this once from the `traktor` folder:
+
+`npm link`
+
+You can then run `traktor` from any folder. After a `git pull`, run `npm install` again to pick up the changes.
+
 ### Run Traktor
 
 There is one setting you have to enable in Chrome for all this to work. Go to Chrome, then in the menu bar, go to, "VIEW" -> "DEVELOPER" -> "ALLOW JAVASCRIPT FROM APPLE EVENTS".
@@ -57,7 +65,7 @@ Most things should be installed now, there are a couple other tools that are req
 
 Simply run:
 
-`bin/dev ready`
+`traktor ready`
 
 What this is doing is checking to see if you have [Homebrew](https://brew.sh/) installed, if you do it does nothing, if you dont it tries to install it.
 
@@ -69,7 +77,7 @@ Ideally this should be done by running this command, but once those are installe
 
 ## Looking through your runs
 
-`bin/dev view` opens a page in your browser showing each run, its status and its listings. Any run can be downloaded as a CSV there, whatever your filetype setting. You can stop a running scrape, or resume one that did not finish, with a button. A run resumed this way also stops if you stop `view`. Press Ctrl+C to stop it.
+`traktor view` opens a page in your browser showing each run, its status and its listings. Any run can be downloaded as a CSV there, whatever your filetype setting. You can stop a running scrape, or resume one that did not finish, with a button. A run resumed this way also stops if you stop `view`. Press Ctrl+C to stop it.
 
 The page is a React app using shadcn components, in `web/`. `npm install` builds it. While changing it, run `npm run watch -w web` and the open page reloads itself.
 
@@ -77,17 +85,17 @@ The page is a React app using shadcn components, in `web/`. `npm install` builds
 
 Exports are saved as `.jsonl` (one sale per line). If you would rather open them in Excel or Numbers, run this once:
 
-`bin/dev filetype csv`
+`traktor filetype csv`
 
-Your choice is remembered. Run `bin/dev filetype jsonl` to switch back, or `bin/dev filetype` to see the current setting.
+Your choice is remembered. Run `traktor filetype jsonl` to switch back, or `traktor filetype` to see the current setting.
 
 ## Scraping data
 
-Run `bin/dev scrape` to save the search open in Chrome, or give it the address of a search, in quotes:
+Run `traktor scrape` to save the search open in Chrome, or give it the address of a search, in quotes:
 
-`bin/dev scrape "https://www.machinerypete.com/auction_results?category=tractors"`
+`traktor scrape "https://www.machinerypete.com/auction_results?category=tractors"`
 
-Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` (and `listings.csv` if you chose CSV), a `skipped.jsonl` saying why any listing was left out, and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `bin/dev setup`. If a run stops, `bin/dev resume` carries on with it. If more than one run is unfinished, you pick from a list.
+Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` (and `listings.csv` if you chose CSV), a `skipped.jsonl` saying why any listing was left out, and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `traktor setup`. If a run stops, `traktor resume` carries on with it. If more than one run is unfinished, you pick from a list.
 
 This is probably what you are most interested in.
 
