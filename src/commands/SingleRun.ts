@@ -41,7 +41,8 @@ export default class SingleRun extends Command {
     let date = new Date();
 
 
-    let name = `${date.getFullYear()}-${date.getMonth()}-${date.getDay()}_${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`;
+    const pad = (value: number) => String(value).padStart(2, '0')
+    let name = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
 
      name = `${name}_${await prompt('what is the name of the file to export?')}`;
 
