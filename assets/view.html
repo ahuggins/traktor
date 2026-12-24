@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traktor runs</title>
+<style>
+  :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 15%, transparent); --soft: color-mix(in srgb, currentColor 6%, transparent); }
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 0; display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  nav, main { overflow: auto; }
+  nav { border-right: 1px solid var(--line); }
+  main { padding: 20px 24px; scrollbar-gutter: stable; }
+  h1 { font-size: 15px; margin: 0; padding: 14px 16px; }
+  h2 { margin: 0 0 4px; font-size: 20px; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; padding: 10px 16px; cursor: pointer; }
+  nav button[aria-current=true] { background: var(--soft); box-shadow: inset 3px 0 #2f7d32; }
+  .muted { opacity: .65; }
+  .badge { font-size: 12px; font-weight: 600; border-radius: 9px; padding: 1px 8px; border: 1px solid currentColor; }
+  .Finished { color: #2e8b3d; } .Running { color: #2577c9; } .Stopped { color: #d0453a; } .Interrupted { color: #b7791f; }
+  .downloads { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px 3px 10px; color: inherit; text-decoration: none; font-size: 12px; font-weight: 600; }
+  .chip:hover { background: var(--soft); border-color: currentColor; }
+  /* a page with a folded corner */
+  .file { width: 10px; height: 13px; background: #2f7d32; clip-path: polygon(0 0, 65% 0, 100% 28%, 100% 100%, 0 100%); }
+  h2 a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  h2 a:hover { color: #2577c9; text-decoration-color: currentColor; }
+  .command { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; margin-left: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+  kbd { font: 12px ui-monospace, Menlo, monospace; background: var(--soft); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 4px 10px; text-align: left; }
+  .command:hover kbd { border-color: currentColor; } .command:active kbd { border-bottom-width: 1px; }
+  .command svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+  .command.done { color: #2e8b3d; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .stats div { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .stats b { display: block; font-size: 18px; }
+  .error { border: 1px solid #d0453a; border-radius: 8px; padding: 8px 14px; }
+  input { font: inherit; padding: 6px 10px; width: 280px; margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { white-space: nowrap; } #output th { cursor: pointer; }
+  .pages { max-height: 260px; overflow: auto; margin: 8px 0; }
+  tr.open, tr.detail { background: var(--soft); }
+  tr.open td:first-child, tr.detail td { box-shadow: inset 3px 0 #2f7d32; }
+  /* colour marks the open row; bolding it would change how its text wraps */
+  /* the id makes this win over the stripe and hover colours */
+  #output tr.open { background: color-mix(in srgb, #2f7d32 18%, transparent); }
+  tr.open td { border-bottom: 0; }
+  /* fixed widths, so opening a row never moves the columns */
+  #output table { table-layout: fixed; }
+  #output td { overflow-wrap: anywhere; }
+  #output th:nth-child(1) { width: 22%; } #output th:nth-child(2) { width: 7%; } #output th:nth-child(3) { width: 8%; }
+  #output th:nth-child(4) { width: 10%; } #output th:nth-child(5) { width: 11%; } #output th:nth-child(6) { width: 11%; }
+  #output th:nth-child(7) { width: 16%; } #output th:nth-child(8) { width: 15%; }
+  tr.detail td { padding: 0; }
+  .slide { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 400ms cubic-bezier(.2, .8, .2, 1), opacity 400ms ease; }
+  .slide.shown { grid-template-rows: 1fr; opacity: 1; }
+  .slide > div { overflow: hidden; min-height: 0; }
+  .inner { padding: 0 16px 16px; }
+  .card { transform: translateY(-16px); transition: transform 400ms cubic-bezier(.2, .8, .2, 1); }
+  .slide.shown .card { transform: none; }
+  .card { background: Canvas; border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 2px; background: var(--soft); border-radius: 8px; padding: 3px; }
+  .tabs button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; padding: 4px 16px; cursor: pointer; }
+  .tabs button[aria-pressed=true] { background: Canvas; font-weight: 600; box-shadow: 0 1px 3px #0003; }
+  .links { display: flex; gap: 16px; } .links a { text-decoration: none; } .links a:hover { text-decoration: underline; }
+  dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px 20px; margin: 0 0 22px; }
+  dt { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .6; }
+  dd { margin: 2px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  h3 { font-size: 14px; margin: 0 0 8px; }
+  ul { list-style: none; margin: 0; padding: 0; columns: 3 240px; column-gap: 28px; }
+  li { break-inside: avoid; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--soft); border-radius: 8px; padding: 12px 16px; margin: 0; font-size: 12px; }
+  .key { color: light-dark(#8250df, #d2a8ff); } .string { color: light-dark(#0a6b2d, #7ee787); }
+  .number { color: light-dark(#0550ae, #79c0ff); } .word { color: light-dark(#b35900, #ffa657); }
+  tbody tr.striped { background: color-mix(in srgb, currentColor 4%, transparent); }
+  tbody tr.row { cursor: pointer; } tbody tr.row:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+  a { color: #2577c9; }
+</style>
+</head>
+<body>
+<nav><h1>Traktor runs</h1><div id="runs"></div></nav>
+<main>
+  <section id="summary"></section>
+  <section id="output" hidden>
+    <input id="filter" type="search" placeholder="Filter by title, location, serial">
+    <span id="count" class="muted"></span>
+    <table><thead><tr></tr></thead><tbody></tbody></table>
+    <button id="more" hidden>Show more</button>
+  </section>
+</main>
+<script>
+const columns = [
+  ['Title', l => l.title], ['Year', l => l.year], ['Hours', l => l.hours, v => v.toLocaleString()],
+  ['Price', l => l.price, v => '$' + v.toLocaleString()], ['Sold', l => l.sold_date],
+  ['Condition', l => l.condition], ['Location', l => l.auction.location], ['Auction house', l => l.auction.house],
+]
+const $ = selector => document.querySelector(selector)
+
+// text is always set as text, never as HTML: sellers write most of it
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props)
+  node.append(...children.filter(child => child !== null && child !== undefined))
+  return node
+}
+
+let runs = [], folder = '', pageVersion, selected = sessionStorage.getItem('run'), listings = [], loaded = '', sort = null, shown = 200
+const opened = new Set(), asJson = new Set()
+const SLIDE_MS = 400
+
+function status(run) {
+  if (run.status === 'finished') return 'Finished'
+  if (run.running) return 'Running'
+  return run.lastError ? 'Stopped' : 'Interrupted'
+}
+const badge = run => el('span', {className: 'badge ' + status(run)}, status(run))
+const when = value => value ? new Date(value).toLocaleString() : 'not yet'
+const pages = run => run.pages.completed + ' of ' + (run.pages.expected ?? '?')
+const title = run => [run.search.filters.category, run.search.filters.last_category].filter(Boolean).join(' / ') || 'All categories'
+
+function drawList() {
+  $('#runs').replaceChildren(...runs.map(run => el('button', {
+    onclick: () => select(run.name),
+    ariaCurrent: String(run.name === selected),
+  }, el('div', {}, el('b', {}, title(run)), ' ', badge(run)),
+     el('div', {className: 'muted'}, when(run.startedAt)),
+     el('div', {className: 'muted'}, 'Pages ' + pages(run) + ', ' + run.listings.saved + ' listings'))))
+}
+
+let pagesOpen = false
+
+function pageTable(run) {
+  if (!run.pageLog?.length) return null
+  const row = (tag, ...values) => el('tr', {}, ...values.map(value => el(tag, {}, String(value))))
+  const details = el('details', {open: pagesOpen},
+    el('summary', {}, 'Page by page'),
+    el('div', {className: 'pages'}, el('table', {},
+      el('thead', {}, row('th', 'Page', 'On the page', 'Saved', 'Skipped', 'At')),
+      // newest first, so a running scrape shows its latest page at the top
+      el('tbody', {}, ...run.pageLog.toReversed().map(p => row('td', p.page, p.found, p.saved, p.found - p.saved, new Date(p.at).toLocaleTimeString()))))))
+  // the summary is redrawn every few seconds, so remember whether this was open
+  details.ontoggle = () => { pagesOpen = details.open }
+  return details
+}
+
+let copied = null
+
+function svg(path) {
+  const make = name => document.createElementNS('http://www.w3.org/2000/svg', name)
+  const icon = make('svg'), line = make('path')
+  icon.setAttribute('viewBox', '0 0 16 16')
+  icon.setAttribute('aria-hidden', 'true')
+  line.setAttribute('d', path)
+  icon.append(line)
+  return icon
+}
+
+/** A terminal command that copies itself when clicked */
+function command(text) {
+  // the summary is redrawn every few seconds, so "Copied" is kept outside the button
+  const done = copied === text
+  return el('button', {
+    className: done ? 'command done' : 'command',
+    title: 'Copy to clipboard',
+    onclick: async () => {
+      await navigator.clipboard.writeText(text)
+      copied = text
+      drawSummary()
+      setTimeout(() => { copied = null; drawSummary() }, 2000)
+    },
+  }, el('kbd', {}, text),
+     svg(done ? 'M3 8.5l3.5 3.5L13 4.5' : 'M6 5.5h7v8H6zM10 5.5v-3H3v8h3'),
+     el('span', {}, done ? 'Copied' : 'Copy'))
+}
+
+function drawSummary() {
+  const run = runs.find(run => run.name === selected)
+  if (!run) {
+    $('#summary').replaceChildren(el('p', {}, 'No runs yet in ' + folder + '. Run "traktor scrape" to make one.'))
+    $('#output').hidden = true
+    return
+  }
+  const stat = (label, value) => el('div', {}, el('b', {}, String(value)), el('span', {className: 'muted'}, label))
+  const missing = key => listings.filter(listing => listing[key] === null).length
+  const chip = file => {
+    const type = file.split('.')[1].toUpperCase()
+    return el('a', {className: 'chip', href: '/files/' + encodeURIComponent(run.name) + '/' + file, title: 'Download ' + file},
+      el('span', {className: 'file', ariaHidden: 'true'}), type)
+  }
+  const url = /^https:/.test(run.search.url) ? run.search.url : '#'
+
+  // some parts are null when a run doesn't have them, and replaceChildren would print that
+  const parts = [
+    el('h2', {}, el('a', {href: url, target: '_blank', rel: 'noreferrer', title: 'Open this search'}, title(run) + ' ↗'), ' ', badge(run)),
+    el('div', {className: 'muted'}, run.name + '. Started ' + when(run.startedAt) + ', finished ' + when(run.finishedAt)),
+    el('div', {className: 'downloads'}, el('span', {}, 'Download Data:'), chip('listings.jsonl'), run.output.csv ? chip('listings.csv') : null),
+    el('div', {className: 'stats'}, stat('pages done', pages(run)), stat('listings saved', run.listings.saved),
+      stat('duplicates skipped', run.listings.found - run.listings.saved), stat('without a price', missing('price')),
+      stat('without hours', missing('hours')), stat('without a serial', missing('serial_number'))),
+    run.lastError ? el('div', {className: 'error'}, run.lastError) : null,
+    pageTable(run),
+    ['Stopped', 'Interrupted'].includes(status(run)) ? el('p', {}, 'To carry on: ', command('bin/dev resume ' + run.name)) : null,
+  ]
+  $('#summary').replaceChildren(...parts.filter(Boolean))
+  $('#output').hidden = false
+}
+
+// colours JSON by building one element per token, so no listing text is ever read as HTML
+function highlight(value) {
+  const text = JSON.stringify(value, null, 2)
+  const token = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\d+(\.\d+)?([eE][+-]?\d+)?/g
+  const parts = []
+  let end = 0
+  for (const match of text.matchAll(token)) {
+    const [found, string, colon, word] = match
+    const kind = string ? (colon ? 'key' : 'string') : word ? 'word' : 'number'
+    parts.push(text.slice(end, match.index), el('span', {className: kind}, string ?? found), colon ?? '')
+    end = match.index + found.length
+  }
+  return el('pre', {}, ...parts, text.slice(end))
+}
+
+const link = (address, label) => /^https?:/.test(address ?? '') ? el('a', {href: address, target: '_blank', rel: 'noreferrer'}, label) : null
+
+/** What an opened row shows: the facts and specs, or the raw JSON */
+function details(listing) {
+  const serial = listing.serial_number
+  const facts = [
+    ['Serial number', serial], ['Price as listed', listing.price_text],
+    ['Category', [listing.category, listing.subcategory].filter(Boolean).join(' / ')],
+    ['Auction type', listing.auction.type], ['Items in auction', listing.auction.item_count?.toLocaleString()], ['Phone', listing.auction.phone],
+    ...Object.entries(listing.other_fields),
+  ]
+  const readable = el('div', {},
+    el('dl', {}, ...facts.map(([name, value]) => el('div', {},
+      el('dt', {}, name), el('dd', {className: value ? '' : 'muted'}, String(value || 'Not listed'))))),
+    el('h3', {}, 'Specs ', el('span', {className: 'muted'}, String(listing.specs.length))),
+    listing.specs.length ? el('ul', {}, ...listing.specs.map(spec => el('li', {}, spec))) : el('p', {className: 'muted'}, 'No specs listed'))
+
+  const body = el('div', {})
+  const tab = (label, json) => el('button', {onclick: () => { json ? asJson.add(listing.id) : asJson.delete(listing.id); draw() }}, label)
+  const tabs = [tab('Details', false), tab('JSON', true)]
+  const draw = () => {
+    const json = asJson.has(listing.id)
+    tabs.forEach((button, index) => { button.ariaPressed = String(json === (index === 1)) })
+    body.replaceChildren(json ? highlight(listing) : readable)
+  }
+  draw()
+
+  return [el('div', {className: 'card'},
+    el('div', {className: 'actions'},
+      el('div', {className: 'tabs'}, ...tabs),
+      el('div', {className: 'links'}, link(listing.auction.event_url, 'Auction event ↗'), link(listing.auction.map_url, 'Map ↗'))),
+    body)]
+}
+
+function drawTable() {
+  const words = $('#filter').value.toLowerCase()
+  const rows = listings.filter(l => [l.title, l.auction.location, l.auction.house, l.serial_number].join(' ').toLowerCase().includes(words))
+  if (sort) {
+    const read = columns[sort.column][1]
+    // empty values go last whichever way the column is sorted
+    rows.sort((a, b) => {
+      const x = read(a), y = read(b)
+      if (x === null || y === null) return (x === null) - (y === null)
+      return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * sort.direction
+    })
+  }
+
+  $('#output thead tr').replaceChildren(...columns.map(([name], column) => el('th', {
+    onclick: () => { sort = {column, direction: sort?.column === column ? -sort.direction : 1}; drawTable() },
+  }, name + (sort?.column === column ? (sort.direction === 1 ? ' ▲' : ' ▼') : ''))))
+
+  $('#output tbody').replaceChildren(...rows.slice(0, shown).map((listing, index) => {
+    const row = el('tr', {className: index % 2 ? 'row striped' : 'row'}, ...columns.map(([, read, format]) => {
+      const value = read(listing)
+      return el('td', {className: value === null ? 'muted' : ''}, value === null ? '-' : String(format ? format(value) : value))
+    }))
+    // a table row can't animate its height, so a box inside its cell does
+    const detail = () => el('tr', {className: 'detail'}, el('td', {colSpan: columns.length},
+      el('div', {className: 'slide'}, el('div', {}, el('div', {className: 'inner'}, ...details(listing))))))
+    row.onclick = () => {
+      const current = row.nextSibling?.classList.contains('detail') ? row.nextSibling : null
+      if (opened.delete(listing.id)) {
+        row.classList.remove('open')
+        current.querySelector('.slide').classList.remove('shown')
+        current.closing = setTimeout(() => current.remove(), SLIDE_MS)
+        return
+      }
+      // clicked again before it finished closing
+      if (current) { clearTimeout(current.closing); current.remove() }
+      opened.add(listing.id)
+      row.classList.add('open')
+      const panel = detail()
+      row.after(panel)
+      const slide = panel.querySelector('.slide')
+      slide.offsetHeight // makes the browser lay it out closed first, so there is something to animate from
+      slide.classList.add('shown')
+    }
+    if (!opened.has(listing.id)) return [row]
+    row.classList.add('open')
+    // already open before this redraw, so show it without animating again
+    const panel = detail()
+    panel.querySelector('.slide').classList.add('shown')
+    return [row, panel]
+  }).flat())
+  $('#count').textContent = rows.length + ' of ' + listings.length + ' listings. Click a row for details.'
+  $('#more').hidden = rows.length <= shown
+}
+
+async function get(address) {
+  const response = await fetch(address)
+  if (!response.ok) throw new Error(response.status)
+  return response.json()
+}
+
+async function select(name) {
+  if (name !== selected) { shown = 200; loaded = ''; listings = [] }
+  selected = name
+  sessionStorage.setItem('run', name ?? '')
+  drawList()
+  const run = runs.find(run => run.name === name)
+  // reload the table only when the run has changed, so open rows stay open
+  if (run && loaded !== name + run.updatedAt) {
+    const result = await get('/api/runs/' + encodeURIComponent(name) + '/listings')
+    if (selected !== name) return
+    listings = result
+    loaded = name + run.updatedAt
+    drawTable()
+  }
+  drawSummary()
+}
+
+async function refresh() {
+  try {
+    const result = await get('/api/runs')
+    // reload when this page's file has been edited
+    if (pageVersion && result.pageVersion !== pageVersion) return location.reload()
+    ;({runs, directory: folder, pageVersion} = result)
+    const name = runs.some(run => run.name === selected) ? selected : runs[0]?.name ?? null
+    await select(name)
+  } catch {
+    $('#summary').replaceChildren(el('p', {className: 'error'}, 'Cannot reach Traktor. Is "traktor view" still running?'))
+  }
+  setTimeout(refresh, 3000)
+}
+
+$('#filter').oninput = () => { shown = 200; drawTable() }
+$('#more').onclick = () => { shown += 200; drawTable() }
+refresh()
+</script>
+</body>
+</html>

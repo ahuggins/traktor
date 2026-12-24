@@ -12,6 +12,7 @@
   "repository": "chrisortiz11/traktor",
   "files": [
     "/bin",
+    "/assets",
     "/dist",
     "/npm-shrinkwrap.json",
     "/oclif.manifest.json"

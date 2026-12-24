@@ -67,6 +67,10 @@ Once Homebrew is installed, it then checks for the `chrome-cli` tool. If it is f
 
 Ideally this should be done by running this command, but once those are installed, you should be good to go.
 
+## Looking through your runs
+
+`bin/dev view` opens a page in your browser showing each run, its status and its listings. Press Ctrl+C to stop it.
+
 ## Choosing a filetype
 
 Exports are saved as `.jsonl` (one sale per line). If you would rather open them in Excel or Numbers, run this once:
