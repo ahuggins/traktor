@@ -1,0 +1,52 @@
+name: Build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# one at a time on each branch, so two pushes can't pick the same version
+concurrency: build-${{ github.ref }}
+
+jobs:
+  build:
+    # the people using Traktor are on Macs
+    runs-on: macos-latest
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # also builds, through the "prepare" script
+      - run: npm install
+      # skips "posttest", which runs the linter
+      - run: npm test --ignore-scripts
+      # the package people install, numbered as the next release
+      - id: pack
+        run: |
+          version=$(node .github/next-version.js)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          npm version "$version" --no-git-tag-version --ignore-scripts --allow-same-version --workspaces=false
+          npm pack --ignore-scripts
+          mv traktor-*.tgz traktor.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: traktor
+          path: traktor.tgz
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: traktor
+      - run: gh release create "v$VERSION" traktor.tgz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}

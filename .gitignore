@@ -8,3 +8,9 @@
 /yarn.lock
 node_modules
 oclif.manifest.json
+*.tsbuildinfo
+data/
+*.jsonl
+*.csv
+# built from web/
+/assets

@@ -1,17 +1,10 @@
 #!/usr/bin/env node
 
-const oclif = require('@oclif/core')
-
 const path = require('path')
-const project = path.join(__dirname, '..', 'tsconfig.json')
 
-// In dev mode -> use ts-node and dev plugins
-process.env.NODE_ENV = 'development'
+// In dev mode -> run the TypeScript sources through ts-node
+require('ts-node').register({project: path.join(__dirname, '..', 'tsconfig.json')})
 
-require('ts-node').register({project})
+const {execute} = require('@oclif/core')
 
-// In dev mode, always show stack traces
-oclif.settings.debug = true;
-
-// Start the CLI
-oclif.run().then(oclif.flush).catch(oclif.Errors.handle)
+execute({development: true, dir: __dirname})
