@@ -3,6 +3,7 @@ import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import {isSiteError} from '../src/browser'
 import {findRun, newRun, unfinishedRuns} from '../src/runs'
 import {scrape} from '../src/scrape'
 import {readSkipped} from '../src/skipped'
@@ -58,5 +59,29 @@ describe('scrape', () => {
       .to.deep.equal([[2, 1, 0], [2, 1, 0], [2, 1, 0], [3, 1, 0], [3, 1, 0], [3, 1, 0]])
     expect(finished.listings).to.deep.equal({found: 9, saved: 3})
     expect(readFileSync(path.join(directory, name, 'listings.jsonl'), 'utf8').trimEnd().split('\n')).to.have.length(3)
+  })
+
+  it('records when the user is needed, and does not retry a page the browser gave up on', async () => {
+    const seen: Array<null | string | undefined> = []
+    const error = await scrape(run(), {
+      ...options(),
+      async load(url, problem) {
+        requested.push(url)
+        problem!('Refresh the page')
+        seen.push(findRun(directory, name)!.attention)
+        problem!(null)
+        seen.push(findRun(directory, name)!.attention)
+        throw Object.assign(new Error('kept showing its error page'), {name: 'SitePageError'})
+      },
+    }).then(() => null, (error: Error) => error)
+
+    expect(seen).to.deep.equal(['Refresh the page', null])
+    expect(requested).to.have.length(1)
+    expect(error?.message).to.match(/kept showing its error page/)
+  })
+
+  it('knows the error page by its wording', () => {
+    expect(isSiteError('Sorry, an unknown error occurred. Let us get you back on track')).to.equal(true)
+    expect(isSiteError('2012 John Deere, unknown hours')).to.equal(false)
   })
 })

@@ -2,6 +2,7 @@ import {Plus, Tractor} from 'lucide-react'
 import {useState} from 'react'
 import {cn} from 'cn'
 
+import {AttentionBanner} from '@/components/attention-banner'
 import {Listings} from '@/components/listings'
 import {NewRunPanel} from '@/components/new-run'
 import {RunProgress} from '@/components/run-progress'
@@ -37,7 +38,9 @@ export function App() {
   }
 
   return (
-    <div className="grid h-screen grid-cols-[300px_1fr] overflow-hidden">
+    <div className="flex h-screen flex-col overflow-hidden">
+    <AttentionBanner run={runs.find(item => item.running && item.attention)} onShow={choose} />
+    <div className="grid min-h-0 flex-1 grid-cols-[300px_1fr] grid-rows-[minmax(0,1fr)] overflow-hidden">
       <nav className="relative flex min-h-0 flex-col border-r bg-muted/40">
         <header className="space-y-3 border-b px-3 py-3.5">
           <h1 className="flex items-center gap-2 px-1 text-base font-semibold">
@@ -73,6 +76,7 @@ export function App() {
         {data?.startError && !panel && <Alert variant="destructive"><AlertTitle className="line-clamp-none">{data.startError}</AlertTitle></Alert>}
         {!panel && run && <RunView key={run.name} run={run} />}
       </main>
+    </div>
     </div>
   )
 }

@@ -11,7 +11,7 @@ export interface Options {
   /** where run folders go */
   directory: string
   /** returns the HTML of a results page */
-  load: (url: string) => Promise<string>
+  load: (url: string, problem?: (message: string | null) => void) => Promise<string>
   log: (message: string) => void
   /** turns the finished .jsonl into the chosen filetype and returns that file's path */
   exportFile?: (jsonlPath: string) => string
@@ -32,6 +32,7 @@ export async function scrape(run: Run, options: Options): Promise<string> {
   const {directory, exportFile} = options
   const output = path.join(runFolder(directory, run.name), run.output.jsonl)
   run.lastError = null
+  run.attention = null
   run.pid = process.pid
   saveRun(directory, run)
 
@@ -65,13 +66,18 @@ async function savePages(run: Run, output: string, options: Options): Promise<vo
     let listings: Listing[] = []
     for (let attempt = 1; listings.length === 0; attempt++) {
       try {
-        source = await load(url.href)
+        source = await load(url.href, message => {
+          run.attention = message
+          saveRun(directory, run)
+          log(message ?? 'Carrying on')
+        })
         listings = parseListings(source, url.href)
         if (listings.length === 0) throw new Error('no listings on the page')
       } catch (error) {
         const reason = (error as Error).message
         log(`Page ${pages.next}, attempt ${attempt} of ${attempts} failed: ${reason}`)
-        if (attempt >= attempts) throw new Error(`Stopped at page ${pages.next}: ${reason}`)
+        // the browser has already waited a long while for this one
+        if (attempt >= attempts || (error as Error).name === 'SitePageError') throw new Error(`Stopped at page ${pages.next}: ${reason}`)
         await sleep(pauseMs)
       }
     }

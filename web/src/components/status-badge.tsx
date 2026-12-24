@@ -11,6 +11,7 @@ const colours: Record<Status, string> = {
 }
 
 export function StatusBadge({run}: {run: Run}) {
+  if (run.running && run.attention) return <Badge className="animate-pulse bg-red-600 text-white">Needs you</Badge>
   const value = status(run)
   return <Badge variant="outline" className={cn(colours[value])}>{value}</Badge>
 }

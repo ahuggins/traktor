@@ -19,6 +19,8 @@ export interface Run {
   /** file names inside the run's folder */
   output: {jsonl: string; csv: string | null}
   lastError: string | null
+  /** something the user needs to do before the scrape can carry on */
+  attention?: string | null
   /** the process scraping this run, if one is */
   pid: number | null
 }

@@ -111,7 +111,7 @@ export function createViewer(directory: string, launch: Launch = launchResume, s
     else if (!run.pid || !stopScrape(run.pid)) return false
 
     started.delete(run.name)
-    saveRun(directory, {...run, pid: null, lastError: 'Stopped from the website'})
+    saveRun(directory, {...run, pid: null, attention: null, lastError: 'Stopped from the website'})
     return true
   }
 
