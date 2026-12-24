@@ -1,7 +1,8 @@
 import {Args, Command, Flags} from '@oclif/core'
 
 import {closeTab, loadPage, openTab} from '../chrome'
-import {getRunsDirectory} from '../config'
+import {getFiletype, getRunsDirectory} from '../config'
+import {exportAs} from '../export'
 import {showInFinder} from '../finder'
 import {findRun, isRunning, Run, unfinishedRuns} from '../runs'
 import {scrape} from '../scrape'
@@ -54,6 +55,7 @@ export default class Resume extends Command {
         directory,
         load: url => loadPage(url, tab),
         log: message => this.log(message),
+        exportFile: jsonl => exportAs(jsonl, getFiletype()),
       })
     } catch (error) {
       this.error(`${(error as Error).message}\nRun "traktor resume" to try again`)

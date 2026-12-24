@@ -2,9 +2,13 @@ import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+export const FILETYPES = ['jsonl', 'csv'] as const
+export type Filetype = (typeof FILETYPES)[number]
+
 export const DEFAULT_RUNS_DIRECTORY = path.join(os.homedir(), 'Desktop', 'traktor_runs')
 
 interface Config {
+  filetype?: Filetype
   runsDirectory?: string
 }
 
@@ -20,6 +24,10 @@ function save(changes: Config, directory: string): void {
   mkdirSync(directory, {recursive: true})
   writeFileSync(path.join(directory, 'config.json'), JSON.stringify({...read(directory), ...changes}))
 }
+
+export const getFiletype = (directory = DIRECTORY): Filetype => read(directory).filetype ?? 'jsonl'
+
+export const setFiletype = (filetype: Filetype, directory = DIRECTORY) => save({filetype}, directory)
 
 export const getRunsDirectory = (directory = DIRECTORY): string => read(directory).runsDirectory ?? DEFAULT_RUNS_DIRECTORY
 

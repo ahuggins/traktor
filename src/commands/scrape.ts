@@ -1,7 +1,8 @@
 import {Args, Command, Flags} from '@oclif/core'
 
 import {closeTab, findTab, loadPage, openTab, tabUrl} from '../chrome'
-import {getRunsDirectory} from '../config'
+import {getFiletype, getRunsDirectory} from '../config'
+import {exportAs} from '../export'
 import {showInFinder} from '../finder'
 import {newRun} from '../runs'
 import {scrape} from '../scrape'
@@ -47,6 +48,7 @@ export default class Scrape extends Command {
         directory,
         load: url => loadPage(url, workTab),
         log: message => this.log(message),
+        exportFile: jsonl => exportAs(jsonl, getFiletype()),
       })
     } catch (error) {
       this.error(`${(error as Error).message}\nRun "traktor resume" to carry on from there`)

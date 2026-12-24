@@ -67,13 +67,21 @@ Once Homebrew is installed, it then checks for the `chrome-cli` tool. If it is f
 
 Ideally this should be done by running this command, but once those are installed, you should be good to go.
 
+## Choosing a filetype
+
+Exports are saved as `.jsonl` (one sale per line). If you would rather open them in Excel or Numbers, run this once:
+
+`bin/dev filetype csv`
+
+Your choice is remembered. Run `bin/dev filetype jsonl` to switch back, or `bin/dev filetype` to see the current setting.
+
 ## Scraping data
 
 Run `bin/dev scrape` to save the search open in Chrome, or give it the address of a search, in quotes:
 
 `bin/dev scrape "https://www.machinerypete.com/auction_results?category=tractors"`
 
-Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `bin/dev setup`. If a run stops, `bin/dev resume` carries on with it. If more than one run is unfinished, you pick from a list.
+Each run gets its own folder in `~/Desktop/traktor_runs`, named by date and category. It holds `listings.jsonl` (and `listings.csv` if you chose CSV) and a `run.json` record: the search, pages done, output files and any error. To save runs somewhere else, run `bin/dev setup`. If a run stops, `bin/dev resume` carries on with it. If more than one run is unfinished, you pick from a list.
 
 This is probably what you are most interested in.
 
