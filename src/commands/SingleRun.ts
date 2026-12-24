@@ -1,8 +1,9 @@
-import {Command, Flags, CliUx} from '@oclif/core'
+import {Command, Flags} from '@oclif/core'
 import GetSource from './GetSource'
 import GetPageLimit from './GetPageLimit'
 import ParseSource from './ParseSource'
 const { exec } = require("child_process");
+import {createInterface} from 'node:readline/promises'
 
 const cheerio = require('cheerio');
 
@@ -42,7 +43,7 @@ export default class SingleRun extends Command {
 
     let name = `${date.getFullYear()}-${date.getMonth()}-${date.getDay()}_${date.getHours()}-${date.getMinutes()}-${date.getSeconds()}`;
 
-     name = `${name}_${await CliUx.ux.prompt('what is the name of the file to export?')}`;
+     name = `${name}_${await prompt('what is the name of the file to export?')}`;
 
     const initialPageSource = await GetPageLimit.run([
       '--url',
@@ -80,13 +81,20 @@ export default class SingleRun extends Command {
       commandParams.push(flags.tab ? flags.tab : tab ? tab : '')
       const source = await GetSource.run(commandParams);
   
-      await ParseSource.run(['--source', source, '--file', name, '--url', url]);
+      await ParseSource.run(['--source', source!, '--file', name, '--url', url]);
 
       await new Promise(r => setTimeout(r, 6000));
       
     }
 
   }
+}
+
+async function prompt(question: string): Promise<string> {
+  const readline = createInterface({input: process.stdin, output: process.stdout})
+  const answer = await readline.question(`${question}: `)
+  readline.close()
+  return answer.trim()
 }
 
 async function getTheUrl(callback: Function, tab: string) {

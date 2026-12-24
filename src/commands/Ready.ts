@@ -1,4 +1,4 @@
-import {Command, CliUx} from '@oclif/core'
+import {Command} from '@oclif/core'
 const execa = require('execa');
 const Listr = require('listr');
 
@@ -6,6 +6,7 @@ export default class Ready extends Command {
   static description = 'Checks if your system is ready for use'
 
   public async run(): Promise<void> {
+    await this.parse(Ready)
     this.log(`Is Traktor ready for use?`);
  
     tasks.run().catch((err: any) => {

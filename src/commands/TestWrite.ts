@@ -8,6 +8,7 @@ export default class TestWrite extends Command {
   static description = 'This writes a file to test writing code'
 
   public async run(): Promise<void> {
+    await this.parse(TestWrite)
 
     const filename = 'samplewrite.csv'
 
