@@ -1,6 +1,6 @@
-import {Args, Command, Flags} from '@oclif/core'
+import {Args, Command} from '@oclif/core'
 
-import {closeTab, loadPage, openTab} from '../chrome'
+import {openBrowser} from '../browser'
 import {getFiletype, getRunsDirectory} from '../config'
 import {exportAs} from '../export'
 import {showInFinder} from '../finder'
@@ -16,12 +16,8 @@ export default class Resume extends Command {
     name: Args.string({description: 'Name of a run folder. Leave out to pick from the unfinished runs'}),
   }
 
-  static flags = {
-    tab: Flags.string(),
-  }
-
   public async run(): Promise<void> {
-    const {args, flags} = await this.parse(Resume)
+    const {args} = await this.parse(Resume)
     const directory = getRunsDirectory()
 
     let run: Run
@@ -45,23 +41,23 @@ export default class Resume extends Command {
       run = unfinished.length === 1 ? unfinished[0] : await choose(unfinished)
     }
 
-    const ownTab = flags.tab ? null : await openTab()
-    const tab = flags.tab ?? ownTab!
+    const browser = await openBrowser()
     this.log(`Resuming ${run.name} at page ${run.pages.next}`)
 
     let file: string
     try {
       file = await scrape(run, {
         directory,
-        load: url => loadPage(url, tab),
+        load: browser.load,
         log: message => this.log(message),
         exportFile: jsonl => exportAs(jsonl, getFiletype()),
       })
     } catch (error) {
+      await browser.close()
       this.error(`${(error as Error).message}\nRun "traktor resume" to try again`)
     }
 
-    if (ownTab) await closeTab(ownTab)
+    await browser.close()
     this.log(`Finished: ${file}`)
     showInFinder(file)
   }

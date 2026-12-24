@@ -1,9 +1,10 @@
-import {Args, Command, Flags} from '@oclif/core'
+import {Args, Command} from '@oclif/core'
 
-import {closeTab, findTab, loadPage, openTab, tabUrl} from '../chrome'
+import {openBrowser} from '../browser'
 import {getFiletype, getRunsDirectory} from '../config'
 import {exportAs} from '../export'
 import {showInFinder} from '../finder'
+import {prompt} from '../prompt'
 import {newRun} from '../runs'
 import {scrape} from '../scrape'
 
@@ -11,52 +12,52 @@ export default class Scrape extends Command {
   static description = 'Save every page of a search'
 
   static args = {
-    url: Args.string({description: 'Search results address, in quotes. Leave out to use the search open in Chrome'}),
-  }
-
-  static flags = {
-    tab: Flags.string(),
+    url: Args.string({description: 'Search results address, in quotes. Leave out to set up the search in a browser window'}),
   }
 
   public async run(): Promise<void> {
-    const {args, flags} = await this.parse(Scrape)
+    const {args} = await this.parse(Scrape)
+    if (args.url && !searchParams(args.url)) {
+      this.error('Give the address of a Machinery Pete auction results page, in quotes')
+    }
 
-    let params: URLSearchParams
-    let tab = flags.tab
-    if (args.url) {
-      const url = URL.canParse(args.url) ? new URL(args.url) : null
-      if (!url || !/(^|\.)machinerypete\.com$/.test(url.hostname) || url.pathname !== '/auction_results') {
-        this.error('Give the address of a Machinery Pete auction results page, in quotes')
+    const browser = await openBrowser()
+    let params = args.url ? searchParams(args.url) : null
+    if (!params) {
+      await browser.show('https://www.machinerypete.com/auction_results')
+      await prompt('Set up your search in the window that opened, then press Enter here')
+      params = searchParams(browser.address())
+      if (!params) {
+        await browser.close()
+        this.error('That window is not on a page of auction results')
       }
-
-      params = url.searchParams
-    } else {
-      tab ??= await findTab()
-      params = new URL(await tabUrl(tab)).searchParams
     }
 
     const run = newRun(params)
     const directory = getRunsDirectory()
 
-    // given an address, work in a new tab and leave the others alone
-    const ownTab = tab ? null : await openTab()
-    const workTab = tab ?? ownTab!
-
     let file: string
     try {
       file = await scrape(run, {
         directory,
-        load: url => loadPage(url, workTab),
+        load: browser.load,
         log: message => this.log(message),
         exportFile: jsonl => exportAs(jsonl, getFiletype()),
       })
     } catch (error) {
+      await browser.close()
       this.error(`${(error as Error).message}\nRun "traktor resume" to carry on from there`)
     }
 
-    // after a failure the tab stays open, to show what went wrong
-    if (ownTab) await closeTab(ownTab)
+    await browser.close()
     this.log(`Finished: ${file}`)
     showInFinder(file)
   }
+}
+
+/** The search filters in a results page address, or null if it isn't one */
+function searchParams(address: string): URLSearchParams | null {
+  const url = URL.canParse(address) ? new URL(address) : null
+  const valid = url && /(^|\.)machinerypete\.com$/.test(url.hostname) && url.pathname === '/auction_results'
+  return valid ? url.searchParams : null
 }
