@@ -69,7 +69,9 @@ Ideally this should be done by running this command, but once those are installe
 
 ## Looking through your runs
 
-`bin/dev view` opens a page in your browser showing each run, its status and its listings. Press Ctrl+C to stop it.
+`bin/dev view` opens a page in your browser showing each run, its status and its listings. Any run can be downloaded as a CSV there, whatever your filetype setting. You can stop a running scrape, or resume one that did not finish, with a button. A run resumed this way also stops if you stop `view`. Press Ctrl+C to stop it.
+
+The page is a React app using shadcn components, in `web/`. `npm install` builds it. While changing it, run `npm run watch -w web` and the open page reloads itself.
 
 ## Choosing a filetype
 

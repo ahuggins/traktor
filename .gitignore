@@ -12,3 +12,5 @@ oclif.manifest.json
 data/
 *.jsonl
 *.csv
+# built from web/
+/assets
