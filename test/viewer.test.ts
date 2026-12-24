@@ -20,6 +20,8 @@ describe('viewer', () => {
   const launched: string[] = []
   const stopped: string[] = []
   const run = newRun(new URLSearchParams('category=tractors'))
+  let ended: (error: string | null) => void
+  const sent: string[] = []
 
   before(async () => {
     directory = mkdtempSync(path.join(os.tmpdir(), 'traktor-'))
@@ -28,6 +30,10 @@ describe('viewer', () => {
     server = createViewer(directory, name => {
       launched.push(name)
       return () => stopped.push(name)
+    }, (url, done) => {
+      ended = done
+      sent.push(url)
+      return {pid: undefined, cancel: () => sent.push('cancel')}
     })
     await once(server.listen(0, '127.0.0.1'), 'listening')
   })
@@ -120,6 +126,26 @@ describe('viewer', () => {
     saveListings(path.join(folder, run.output.jsonl), [{...parseListings(fixture)[0], id: 'later'}])
     utimesSync(csv, new Date(0), new Date(0))
     expect(await lines()).to.equal(5)
+  })
+
+  it('starts a new run from the address of a search, one at a time', async () => {
+    saveRun(directory, {...run, pid: null})
+    const post = async (action: string, url = '') =>
+      (await get(`/api/new-run/${action}?url=${encodeURIComponent(url)}`, 'localhost', 'POST', {'x-traktor': action})).status
+    const state = async () => JSON.parse((await get('/api/runs')).body)
+    const address = 'https://www.machinerypete.com/auction_results?category=tractors'
+
+    expect((await get('/api/new-run/start', 'localhost', 'POST')).status).to.equal(403)
+    expect(await post('start', '--help')).to.equal(400)
+    expect(await post('start', address)).to.equal(202)
+    expect(await post('start', address)).to.equal(409)
+    expect((await state()).starting).to.equal(true)
+    expect(await post('cancel')).to.equal(202)
+    expect(sent).to.deep.equal([address, 'cancel'])
+
+    expect(await post('start', address)).to.equal(202)
+    ended('Google Chrome is needed')
+    expect(await state()).to.include({starting: false, startError: 'Google Chrome is needed'})
   })
 
   it('serves nothing else', async () => {

@@ -7,6 +7,7 @@ import {showInFinder} from '../finder'
 import {prompt} from '../prompt'
 import {newRun} from '../runs'
 import {scrape} from '../scrape'
+import {searchParams} from '../search'
 
 export default class Scrape extends Command {
   static description = 'Save every page of a search'
@@ -53,11 +54,4 @@ export default class Scrape extends Command {
     this.log(`Finished: ${file}`)
     showInFinder(file)
   }
-}
-
-/** The search filters in a results page address, or null if it isn't one */
-function searchParams(address: string): URLSearchParams | null {
-  const url = URL.canParse(address) ? new URL(address) : null
-  const valid = url && /(^|\.)machinerypete\.com$/.test(url.hostname) && url.pathname === '/auction_results'
-  return valid ? url.searchParams : null
 }

@@ -1,11 +1,11 @@
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs'
-import {createServer, Server, ServerResponse} from 'node:http'
+import {createServer, IncomingMessage, Server, ServerResponse} from 'node:http'
 import path from 'node:path'
 
 import {exportAs} from './export'
-import {Launch, launchResume, stopScrape} from './resumer'
-
+import {Launch, launchResume, NewScrape, Start, startScrape, stopScrape} from './resumer'
 import {findRun, isRunning, Run, runFolder, saveRun} from './runs'
+import {searchParams} from './search'
 import {readSkipped} from './skipped'
 import {readListings} from './store'
 
@@ -41,12 +41,57 @@ function updateCsv(folder: string, run: Run): void {
 
 const json = (response: ServerResponse, value: unknown) => send(response, 200, 'application/json', JSON.stringify(value))
 
-/** A website over the runs folder. It can also resume and stop runs */
-export function createViewer(directory: string, launch: Launch = launchResume): Server {
+/** A website over the runs folder. It can also start, resume and stop runs */
+export function createViewer(directory: string, launch: Launch = launchResume, start: Start = startScrape): Server {
   // runs started from the page: they count as running before their record says so
   const started = new Map<string, () => void>()
   const failures = new Map<string, string>()
   const running = (run: Run) => started.has(run.name) || isRunning(run)
+  // a run asked for from the page, until its record appears
+  let pending: {scrape: NewScrape | null} | null = null
+  let startError: string | null = null
+
+  function isStarting(): boolean {
+    const pid = pending?.scrape?.pid
+    if (pid && allRuns(directory).some(run => run.pid === pid)) pending = null
+    return pending !== null
+  }
+
+  const busy = () => isStarting() || allRuns(directory).some(run => running(run))
+
+  function begin(url: string): void {
+    startError = null
+    const next: {scrape: NewScrape | null} = {scrape: null}
+    pending = next
+    next.scrape = start(url, error => {
+      // cancelled, or already replaced by another
+      if (pending !== next) return
+      pending = null
+      startError = error
+    })
+  }
+
+  /** The buttons for a new run: start and cancel */
+  function newRunAction(action: string, url: string, response: ServerResponse): void {
+    if (action === 'cancel') {
+      if (!isStarting()) return send(response, 409, 'text/plain', 'No new run is starting')
+      pending!.scrape?.cancel()
+      pending = null
+    } else {
+      if (busy()) return send(response, 409, 'text/plain', 'A scrape is already running')
+      if (!searchParams(url)) {
+        return send(response, 400, 'text/plain', 'That is not the address of a Machinery Pete auction results page')
+      }
+
+      begin(url)
+    }
+
+    send(response, 202, 'text/plain', 'Done')
+  }
+
+  /** Other websites can send requests here, but not with this header unless the server agrees, which it never does */
+  const fromOwnPage = ({headers}: IncomingMessage, action: string) =>
+    headers['x-traktor'] === action && (!headers.origin || headers.origin === `http://${headers.host}`)
 
   function resume(run: Run): void {
     failures.delete(run.name)
@@ -76,11 +121,13 @@ export function createViewer(directory: string, launch: Launch = launchResume): 
       return send(response, 403, 'text/plain', 'Forbidden')
     }
 
-    const {pathname} = new URL(request.url!, 'http://localhost')
+    const {pathname, searchParams: query} = new URL(request.url!, 'http://localhost')
     if (pathname === '/') return send(response, 200, 'text/html', readFileSync(PAGE, 'utf8'))
     if (pathname === '/api/runs') return json(response, {
         directory,
         pageVersion: statSync(PAGE).mtimeMs,
+        starting: isStarting(),
+        startError,
         runs: allRuns(directory).map(run => ({
           ...run,
           running: running(run),
@@ -89,17 +136,19 @@ export function createViewer(directory: string, launch: Launch = launchResume): 
         })),
       })
 
+    const newRun = pathname.match(/^\/api\/new-run\/(start|cancel)$/)?.[1]
+    if (newRun && request.method === 'POST') {
+      if (!fromOwnPage(request, newRun)) return send(response, 403, 'text/plain', 'Forbidden')
+      return newRunAction(newRun, query.get('url') ?? '', response)
+    }
+
     // /api/runs/<name>/listings and /files/<name>/<file>
     const [, first, second, third, fourth] = pathname.split('/')
     const encoded = first === 'api' ? third : second
     // only names that are really in the folder, so an address can't reach other files
     const run = allRuns(directory).find(run => encodeURIComponent(run.name) === encoded)
     if (run && first === 'api' && second === 'runs' && (fourth === 'resume' || fourth === 'stop') && request.method === 'POST') {
-      // other websites can send requests here, but not with this header unless the server agrees, which it never does
-      const {origin, host} = request.headers
-      if (request.headers['x-traktor'] !== fourth || (origin && origin !== `http://${host}`)) {
-        return send(response, 403, 'text/plain', 'Forbidden')
-      }
+      if (!fromOwnPage(request, fourth)) return send(response, 403, 'text/plain', 'Forbidden')
 
       if (fourth === 'stop') {
         if (!running(run) || !stop(run)) return send(response, 409, 'text/plain', 'That run is not running')
@@ -108,7 +157,7 @@ export function createViewer(directory: string, launch: Launch = launchResume): 
 
       if (run.status === 'finished') return send(response, 409, 'text/plain', 'That run already finished')
       // one at a time, so the site is never asked for two sets of pages at once
-      if (allRuns(directory).some(other => running(other))) {
+      if (busy()) {
         return send(response, 409, 'text/plain', 'A scrape is already running')
       }
 

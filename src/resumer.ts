@@ -18,6 +18,28 @@ export const launchResume: Launch = (name, done) => {
   return () => child.kill()
 }
 
+export interface NewScrape {
+  /** undefined if the process couldn't start */
+  pid: number | undefined
+  cancel: () => void
+}
+
+/** Starts "traktor scrape <url>" and calls done when it ends, with its error output if it failed */
+export type Start = (url: string, done: (error: string | null) => void) => NewScrape
+
+export const startScrape: Start = (url, done) => {
+  const child = spawn(process.execPath, [path.resolve(__dirname, '../bin/run'), 'scrape', url], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  })
+
+  let output = ''
+  child.stderr!.on('data', chunk => (output = (output + chunk).slice(-600)))
+  child.on('error', error => done(error.message))
+  child.on('close', (code, signal) => done(code === 0 || signal ? null : output.trim() || 'The scrape command failed'))
+
+  return {pid: child.pid, cancel: () => child.kill()}
+}
+
 /** Stops a scrape that was started in a terminal. False if that process isn't one */
 export function stopScrape(pid: number): boolean {
   try {

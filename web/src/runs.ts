@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useRef, useState} from 'react'
 
 import type {Listing} from '../../src/parser'
 import type {Run as Record} from '../../src/runs'
@@ -6,6 +6,13 @@ import type {SkippedRecord} from '../../src/skipped'
 
 export type {Listing, SkippedRecord}
 export type Run = Record & {running: boolean; resumeError: string | null; hasCsv: boolean}
+interface Data {
+  runs: Run[]
+  directory: string
+  /** a new run has been asked for and hasn't appeared yet */
+  starting: boolean
+  startError: string | null
+}
 export type Status = 'Finished' | 'Running' | 'Stopped' | 'Interrupted'
 
 export function status(run: Run): Status {
@@ -32,28 +39,33 @@ async function get(address: string) {
 
 /** Every run in the folder, read again every few seconds */
 export function useRuns() {
-  const [data, setData] = useState<{runs: Run[]; directory: string} | null>(null)
+  const [data, setData] = useState<Data | null>(null)
   const [failed, setFailed] = useState(false)
+  const [asked, setAsked] = useState(0)
+  const version = useRef<number>(undefined)
 
   useEffect(() => {
     let timer: number
     let stopped = false
-    let version: number | undefined
+
+    let delay = 3000
 
     async function refresh() {
       try {
         const result = await get('/api/runs')
         if (stopped) return
         // reload when the page's file has been rebuilt
-        if (version && result.pageVersion !== version) return location.reload()
-        version = result.pageVersion
+        if (version.current && result.pageVersion !== version.current) return location.reload()
+        version.current = result.pageVersion
         setData(result)
+        // look more often while a new run is being set up
+        delay = result.starting ? 1000 : 3000
         setFailed(false)
       } catch {
         setFailed(true)
       }
 
-      if (!stopped) timer = window.setTimeout(refresh, 3000)
+      if (!stopped) timer = window.setTimeout(refresh, delay)
     }
 
     refresh()
@@ -61,9 +73,12 @@ export function useRuns() {
       stopped = true
       window.clearTimeout(timer)
     }
-  }, [])
+  }, [asked])
 
-  return {data, failed}
+  /** reads again now, rather than at the next turn */
+  const reload = useCallback(() => setAsked(count => count + 1), [])
+
+  return {data, failed, reload}
 }
 
 /** A run's listings, read again only when the run has changed. null until first read */
