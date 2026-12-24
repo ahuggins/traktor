@@ -38,10 +38,12 @@ export default class GetSource extends Command {
   }
 }
 
-async function getTheSource(callback: Function){ return exec("chrome-cli source", function(error: any, stdout: any, stderr: any) {
-  // console.log({ stdout })
-   return callback(stdout);
-})}
+async function getTheSource(callback: Function) {
+  // results pages are several MB, well over exec's 1 MB default
+  return exec("chrome-cli source", {maxBuffer: 50 * 1024 * 1024}, function(error: any, stdout: any, stderr: any) {
+    return callback(stdout)
+  })
+}
 
 
 async function openUrl(url: string, tab: string | null) {

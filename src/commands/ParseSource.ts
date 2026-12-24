@@ -1,8 +1,8 @@
 import {Command, Flags} from '@oclif/core'
+import {appendFileSync, existsSync, readFileSync} from 'node:fs'
+import path from 'node:path'
 
-import { createWriter } from '../writer';
-
-const cheerio = require('cheerio');
+import {parseListings} from '../parser'
 
 export default class ParseSource extends Command {
   static description = 'Parse source sent to it'
@@ -14,59 +14,26 @@ export default class ParseSource extends Command {
   }
 
   public async run(): Promise<void> {
-    const {args, flags} = await this.parse(ParseSource)
+    const {flags} = await this.parse(ParseSource)
 
-    const filename = flags.file?.includes('.csv') ? flags.file : `${flags.file}.csv`;
-    this.log(`outputting to: ${filename}`)
+    const filename = flags.file?.endsWith('.jsonl') ? flags.file : `${flags.file}.jsonl`
+    const filepath = path.resolve(__dirname, '../..', filename)
 
-
-    const $ = cheerio.load(flags.source);
-
-    const data: any = [];
-
-    const writer = createWriter(filename)
-
-    const parseUrlParams = new URLSearchParams(flags.url);
-
-    let subcategory: string | null = null;
-    if(parseUrlParams.get('last_category')) {
-      subcategory = parseUrlParams.get('last_category');
+    const listings = parseListings(flags.source!, flags.url)
+    if (listings.length === 0) {
+      this.warn(`No listings found on ${flags.url ?? 'the page'}`)
+      return
     }
 
-    $('.listing-wrapper').each((index:any, el: any) => {
+    // Skip sales an earlier page or run already saved
+    const saved = new Set(
+      existsSync(filepath)
+        ? readFileSync(filepath, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line).id)
+        : [],
+    )
+    const added = listings.filter(listing => !saved.has(listing.id))
 
-      const $ = cheerio.load(el);
-  
-      data.push({
-          subcategory, 
-          auction_id_maybe: $('.col-xs-6:nth-child(3) .basic-bold a').attr('href').split('/').pop(),
-          title: $('h3').text(),
-          price: $('.auction-listing-price .listing-price:nth-child(1)').text(),
-          sold_date: $('.auction-listing-price .listing-price:nth-child(2) .basic-non-bold').text(),
-          specs_array: getFieldLabel('Specs:', $)?.split(', '),
-          specs: getFieldLabel('Specs:', $),
-          hours: getFieldLabel('Hours:', $),
-          condition: getFieldLabel('Condition:', $),
-          auction_event_details: $('.auction-event-details .auction-event-details').text()?.replace(' View on Map', ''),
-          auction_type: $('.col-xs-6:nth-child(3) .basic-bold .basic-non-bold').text()?.replaceAll('\n', ''),
-          auction_house_link: `https://www.machinerypete.com${$('.auction-event a').attr('href')}`,
-          auction_house_name: $('.auction-event a').text(),
-          year: parseInt($('h3').text().substring(0,4)) ? $('h3').text().substring(0,4) : 'unknown',
-      })  
-    })
-    if(data.length > 0) {
-      await writer.writeRecords(data);
-    } else {
-      this.log(`rerunning`)
-      await this.run()
-    }
+    appendFileSync(filepath, added.map(listing => `${JSON.stringify(listing)}\n`).join(''))
+    this.log(`Saved ${added.length} of ${listings.length} listings to ${filename}`)
   }
-}
-
-function getFieldLabel(keyText: string, $: any) {
-  return $('.auction-listing-fields .listing-field-label').filter((_: any, el: any) => {
-    return $(el).text().includes(keyText);
-  }).map((_:any, el:any) => {
-    return $(el).text();
-  })[0]?.replaceAll('\n', '')?.replaceAll(keyText, '')
 }
