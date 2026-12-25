@@ -11,7 +11,7 @@ export function RunProgress({run, className}: {run: Run; className?: string}) {
     <Progress
       value={percent}
       aria-label={`Pages done: ${pages(run)}`}
-      className={cn('h-1.5 bg-foreground/10 *:bg-green-600', className)}
+      className={cn('h-1.5 bg-foreground/10 *:bg-blue-600', className)}
     />
   )
 }

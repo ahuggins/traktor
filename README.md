@@ -1,74 +1,53 @@
 # Traktor
 
-## Set up (one time)
+Saves auction results for tractors from [Machinery Pete](https://www.machinerypete.com), for Mac.
 
-**1. Install Google Chrome**, if you don't have it: [google.com/chrome](https://www.google.com/chrome).
+## Install (one time)
 
-**2. Open the Terminal.** Press `cmd + space`, type `Terminal` and press Enter. The application Terminal should enter, this is where you will type Traktor's commands.
+1. Download [Traktor.dmg](https://github.com/ahuggins/traktor/releases/latest/download/Traktor.dmg).
+2. Open it and drag **Traktor** into **Applications**.
+3. Open Traktor. The first time, your Mac will say it can't check the app. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
-**3. Install Node.** Traktor needs version 24 or later. Check what you have:
-
-```sh
-node -v
-```
-
-If the number is below `v24`, or you see "command not found", download the "LTS" installer from [nodejs.org](https://nodejs.org/en/download/) and double click it. Then close the Terminal and open it again.
-
-**4. Install Traktor:**
-
-```sh
-npm install -g https://github.com/ahuggins/traktor/releases/latest/download/traktor.tgz
-```
-
-If it says permission denied (`EACCES`), run it again with `sudo` in front and enter your Mac password.
-
-## Start Traktor
-
-In the Terminal, run:
-
-```sh
-traktor view
-```
-
-Traktor's page opens in your web browser. You do everything from there.
-
-Keep that Terminal window open while you use the page. Press `ctrl + C` in it to close Traktor, which also stops any run that is going.
+Nothing else to install.
 
 ## Get your results
 
-1. Click "New run" on Traktor's page. (The first time, you are already there.)
-2. On Machinery Pete's [auction results page](https://www.machinerypete.com/auction_results?manual_sort=&old_location_str=&category=tractors&make_name=&model_name=&year%5Bmin%5D=&year%5Bmax%5D=&price%5Bmin%5D=&price%5Bmax%5D=&hours%5Bmin%5D=&hours%5Bmax%5D=&sale_date%5Bmin%5D=&sale_date%5Bmax%5D=&sale_type=&country=&commit=Submit+Filters&sort_term=auction_listing_sold_date_recent_first&limit=72), set up the search you want.
-3. **Submit the filter form (MOST IMPORTANT).** This puts your filters into the address.
-4. After the page reloads, copy the address from the top of your browser.
-5. Paste it into Traktor's page and click "Start scraping".
+1. Click **New run**. The first time, click **Get started**.
+2. Set your filters on Machinery Pete, which shows inside Traktor.
+3. **Submit the filter form (MOST IMPORTANT).** This turns on the next button.
+4. Click **Scrape this search**.
 
-A separate Chrome window opens, and Traktor works through every page of the search. Leave that window open while it does. You can keep using your normal Chrome, which Traktor doesn't touch. Big searches take a long time, so try a narrow one first.
+Traktor works through every page of the search. Big searches take a long time, so try a narrow one first. You can use other apps meanwhile, and even close Traktor's window: the run carries on, and clicking Traktor in the Dock brings the window back. Quitting (`cmd + Q`) stops the run.
 
-## Manage your runs
+## Your runs
 
-On Traktor's page you can:
+- Click a run on the left to see and filter its listings.
+- Download them as **CSV** (for Excel or Numbers) or **JSONL**.
+- **Stop** a run, or **Resume** one that didn't finish.
+- Right-click a run to **rename** or **delete** it. Deleted runs go to the Trash.
+- **View Machinery Pete** shows the run's search on the site, or the page being scraped.
 
-- see every run and whether it finished
-- look through and filter its listings
-- download the results as CSV (for Excel or Numbers) or JSONL
-- stop a run, or resume one that didn't finish
-- see which listings were skipped, and why
+The results are also in the `traktor_runs` folder on your Desktop, with one folder for each run. **View runs data**, above the list of runs, opens it. To save them elsewhere, or to save a CSV file with every run, open **Settings**. You can also choose light or dark there; until you do, Traktor matches your Mac.
 
-The results are also in the `traktor_runs` folder on your Desktop, with one folder for each run.
+## See how far a run has got
+
+While a run is going, the Dock icon has a progress bar and a tractor appears in the menu bar. Hover over the tractor, or right-click the Dock icon, for the page and listing counts.
+
+## Notifications
+
+Traktor sends a Mac notification if a run fails or needs you. Click it to see the run. If your Mac asks whether to allow notifications from Traktor, allow them.
 
 ## If Machinery Pete shows an error
 
-Sometimes the site shows an error page. Traktor pauses, and its page shows a red alert. Press `cmd + R` in Traktor's Chrome window, and it carries on.
+Sometimes the site shows an error page. Traktor pauses and shows a red alert. Click **Show run**, then **View Machinery Pete**, and press `cmd + R`. It carries on.
 
-## Settings
+## Get a newer version
 
-| To                                         | Run                    |
-| ------------------------------------------ | ---------------------- |
-| Also save a CSV file at the end of each run | `traktor filetype csv` |
-| Go back to JSONL only                      | `traktor filetype jsonl` |
-| Save runs in a different folder            | `traktor setup`        |
-| Get the latest version of Traktor          | `traktor update`       |
-| List all commands                          | `traktor help`         |
+In the menu bar, choose **Traktor → Get the Latest Version…**, download `Traktor.dmg` and drag it into Applications, replacing the old one. Your runs and settings stay.
+
+### If you used the Terminal version
+
+Your runs and settings carry over. You can remove the old version with `npm uninstall -g traktor`.
 
 ---
 

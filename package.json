@@ -1,86 +1,67 @@
 {
   "name": "traktor",
+  "productName": "Traktor",
   "version": "2.0.0",
-  "description": "cli tool to extract tractor data",
+  "description": "Mac app that saves tractor auction results from Machinery Pete",
   "author": "Chris Ortiz @chrisortiz11",
-  "bin": {
-    "traktor": "./bin/run"
-  },
   "homepage": "https://github.com/chrisortiz11/traktor",
   "license": "MIT",
-  "main": "dist/index.js",
+  "main": "dist/main.js",
   "repository": "chrisortiz11/traktor",
-  "files": [
-    "/bin",
-    "/assets",
-    "/dist",
-    "/npm-shrinkwrap.json",
-    "/oclif.manifest.json"
-  ],
+  "private": true,
   "dependencies": {
-    "@oclif/core": "^5.1.20",
-    "@oclif/plugin-help": "^7.0.16",
-    "@oclif/plugin-plugins": "^7.0.24",
-    "axios": "^0.27.2",
-    "chalk": "^5.0.1",
     "cheerio": "^1.0.0-rc.10",
-    "csv-write-stream": "^2.0.0",
-    "csv-writer": "^1.6.0",
-    "excel4node": "^1.8.0",
-    "execa": "^5.1.1",
-    "fs-extra": "^10.1.0",
-    "inquirer": "^8.2.4",
-    "listr": "^0.14.3",
-    "open": "^8.4.0",
-    "playwright-core": "^1.66.1"
+    "csv-writer": "^1.6.0"
   },
   "devDependencies": {
-    "@oclif/test": "^5.0.3",
     "@types/chai": "^4",
-    "@types/fs-extra": "^9.0.13",
     "@types/mocha": "^10.0.10",
     "@types/node": "^24.19.5",
     "chai": "^4",
-    "eslint": "^7.32.0",
-    "eslint-config-oclif": "^4",
-    "eslint-config-oclif-typescript": "^1.0.2",
-    "globby": "^11",
+    "electron": "45.8.2",
+    "electron-builder": "^26",
     "mocha": "^11.8.2",
-    "oclif": "^6.0.22",
-    "shx": "^0.3.3",
     "ts-node": "^10.9.2",
-    "tslib": "^2.3.1",
     "typescript": "^5.9.3"
-  },
-  "oclif": {
-    "bin": "traktor",
-    "dirname": "traktor",
-    "commands": "./dist/commands",
-    "plugins": [
-      "@oclif/plugin-help",
-      "@oclif/plugin-plugins"
-    ],
-    "topicSeparator": " "
-  },
-  "scripts": {
-    "build": "shx rm -rf dist && tsc -b && npm run build -w web",
-    "lint": "eslint . --ext .ts --config .eslintrc",
-    "postpack": "shx rm -f oclif.manifest.json",
-    "posttest": "yarn lint",
-    "prepack": "yarn build && oclif manifest && oclif readme",
-    "test": "mocha --forbid-only \"test/**/*.test.ts\"",
-    "version": "oclif readme && git add README.md",
-    "prepare": "npm run build"
   },
   "engines": {
     "node": ">=24.0.0"
   },
   "bugs": "https://github.com/chrisortiz11/traktor/issues",
-  "keywords": [
-    "oclif"
-  ],
-  "types": "dist/index.d.ts",
   "workspaces": [
     "web"
-  ]
+  ],
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', {recursive: true, force: true})\" && tsc -b && npm run build -w web",
+    "start": "npm run build && electron .",
+    "test": "mocha --forbid-only \"test/**/*.test.ts\"",
+    "dist": "npm run build && electron-builder --mac --publish never"
+  },
+  "build": {
+    "appId": "com.ahuggins.traktor",
+    "productName": "Traktor",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "assets/**",
+      "build/trayTemplate*.png",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "Traktor.dmg"
+    }
+  }
 }

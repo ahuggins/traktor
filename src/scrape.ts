@@ -7,6 +7,9 @@ import {saveListings} from './store'
 
 const cheerio = require('cheerio')
 
+/** The wording of the site's own error page */
+export const isSiteError = (text: string) => /unknown error/i.test(text) && /back on track/i.test(text)
+
 export interface Options {
   /** where run folders go */
   directory: string

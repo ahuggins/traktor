@@ -1,12 +1,10 @@
 import {expect} from 'chai'
-import {existsSync, readFileSync, rmSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import path from 'node:path'
 
-import ParseSource from '../../src/commands/parse-source'
-import {parseListings} from '../../src/parser'
+import {parseListings} from '../src/parser'
 
-const root = path.resolve(__dirname, '../..')
-const source = readFileSync(path.join(root, 'test/fixtures/results-page.html'), 'utf8')
+const source = readFileSync(path.resolve(__dirname, 'fixtures/results-page.html'), 'utf8')
 const url = 'https://www.machinerypete.com/auction_results?limit=72&last_category=Row+Crop'
 
 describe('parseListings', () => {
@@ -70,29 +68,5 @@ describe('parseListings', () => {
     expect(serialIn('407 hours, SN 1L06130REMK105048')).to.equal('1L06130REMK105048')
     expect(serialIn('VIN: 1M2N179Y7GA004292')).to.equal('1M2N179Y7GA004292')
     expect(serialIn('Serial number plate is missing')).to.equal(null)
-  })
-})
-
-describe('ParseSource', () => {
-  // ParseSource writes to the project root
-  const name = `test-output-${process.pid}`
-  const output = path.join(root, `${name}.jsonl`)
-  // called the same way a command calls it
-  const parse = (html = source) => ParseSource.run(['--source', html, '--file', name, '--url', url], root)
-
-  afterEach(() => rmSync(output, {force: true}))
-
-  it('writes one JSON line per listing and does not save a sale twice', async () => {
-    await parse()
-    await parse()
-
-    const saved = readFileSync(output, 'utf8').trimEnd().split('\n').map(line => JSON.parse(line))
-    expect(saved).to.deep.equal(parseListings(source, url))
-  })
-
-  it('finishes without writing when a page has no listings', async () => {
-    await parse('<html></html>')
-
-    expect(existsSync(output)).to.equal(false)
   })
 })

@@ -29,7 +29,7 @@ export function AttentionBanner({run, onShow}: {run: Run | undefined; onShow: (n
       <TriangleAlert className="size-10 shrink-0 animate-pulse" />
       <div className="min-w-0 flex-1">
         <p className="text-xl font-bold">{run.attention}</p>
-        <p>The {title(run)} run is paused on page {run.pages.next} and carries on by itself once the listings are back. Press ⌘R in that window.</p>
+        <p>The {title(run)} run is paused on page {run.pages.next} and carries on by itself once the listings are back. </p>
       </div>
       <Button variant="secondary" className="cursor-pointer bg-white text-red-700 hover:bg-white/90" onClick={() => onShow(run.name)}>Show run</Button>
     </div>

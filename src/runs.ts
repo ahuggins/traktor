@@ -7,6 +7,8 @@ export interface Run {
   version: 1
   /** also the name of the run's folder */
   name: string
+  /** what the user has called the run, if anything */
+  label?: string
   status: 'incomplete' | 'finished'
   search: {url: string; filters: Record<string, string>}
   startedAt: string

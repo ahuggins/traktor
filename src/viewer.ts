@@ -3,13 +3,14 @@ import {createServer, IncomingMessage, Server, ServerResponse} from 'node:http'
 import path from 'node:path'
 
 import {exportAs} from './export'
-import {Launch, launchResume, NewScrape, Start, startScrape, stopScrape} from './resumer'
 import {findRun, isRunning, Run, runFolder, saveRun} from './runs'
-import {searchParams} from './search'
 import {readSkipped} from './skipped'
 import {readListings} from './store'
 
 const PAGE = path.resolve(__dirname, '../assets/view.html')
+
+/** Starts scraping a run and calls done when it ends, with the reason if it failed. Returns a way to stop it */
+export type Launch = (name: string, done: (error: string | null) => void) => () => void
 
 function allRuns(directory: string): Run[] {
   if (!existsSync(directory)) return []
@@ -41,53 +42,13 @@ function updateCsv(folder: string, run: Run): void {
 
 const json = (response: ServerResponse, value: unknown) => send(response, 200, 'application/json', JSON.stringify(value))
 
-/** A website over the runs folder. It can also start, resume and stop runs */
-export function createViewer(directory: string, launch: Launch = launchResume, start: Start = startScrape): Server {
+/** A website over the runs folder, which the app shows. It can also resume and stop runs */
+export function createViewer(directory: string, launch: Launch): Server {
   // runs started from the page: they count as running before their record says so
   const started = new Map<string, () => void>()
   const failures = new Map<string, string>()
   const running = (run: Run) => started.has(run.name) || isRunning(run)
-  // a run asked for from the page, until its record appears
-  let pending: {scrape: NewScrape | null} | null = null
-  let startError: string | null = null
-
-  function isStarting(): boolean {
-    const pid = pending?.scrape?.pid
-    if (pid && allRuns(directory).some(run => run.pid === pid)) pending = null
-    return pending !== null
-  }
-
-  const busy = () => isStarting() || allRuns(directory).some(run => running(run))
-
-  function begin(url: string): void {
-    startError = null
-    const next: {scrape: NewScrape | null} = {scrape: null}
-    pending = next
-    next.scrape = start(url, error => {
-      // cancelled, or already replaced by another
-      if (pending !== next) return
-      pending = null
-      startError = error
-    })
-  }
-
-  /** The buttons for a new run: start and cancel */
-  function newRunAction(action: string, url: string, response: ServerResponse): void {
-    if (action === 'cancel') {
-      if (!isStarting()) return send(response, 409, 'text/plain', 'No new run is starting')
-      pending!.scrape?.cancel()
-      pending = null
-    } else {
-      if (busy()) return send(response, 409, 'text/plain', 'A scrape is already running')
-      if (!searchParams(url)) {
-        return send(response, 400, 'text/plain', 'That is not the address of a Machinery Pete auction results page')
-      }
-
-      begin(url)
-    }
-
-    send(response, 202, 'text/plain', 'Done')
-  }
+  const busy = () => allRuns(directory).some(run => running(run))
 
   /** Other websites can send requests here, but not with this header unless the server agrees, which it never does */
   const fromOwnPage = ({headers}: IncomingMessage, action: string) =>
@@ -107,8 +68,8 @@ export function createViewer(directory: string, launch: Launch = launchResume, s
   /** False if nothing could be stopped */
   function stop(run: Run): boolean {
     const stopOwn = started.get(run.name)
-    if (stopOwn) stopOwn()
-    else if (!run.pid || !stopScrape(run.pid)) return false
+    if (!stopOwn) return false
+    stopOwn()
 
     started.delete(run.name)
     saveRun(directory, {...run, pid: null, attention: null, lastError: 'Stopped from the website'})
@@ -121,13 +82,11 @@ export function createViewer(directory: string, launch: Launch = launchResume, s
       return send(response, 403, 'text/plain', 'Forbidden')
     }
 
-    const {pathname, searchParams: query} = new URL(request.url!, 'http://localhost')
+    const {pathname} = new URL(request.url!, 'http://localhost')
     if (pathname === '/') return send(response, 200, 'text/html', readFileSync(PAGE, 'utf8'))
     if (pathname === '/api/runs') return json(response, {
         directory,
         pageVersion: statSync(PAGE).mtimeMs,
-        starting: isStarting(),
-        startError,
         runs: allRuns(directory).map(run => ({
           ...run,
           running: running(run),
@@ -135,12 +94,6 @@ export function createViewer(directory: string, launch: Launch = launchResume, s
           hasCsv: existsSync(path.join(runFolder(directory, run.name), 'listings.csv')),
         })),
       })
-
-    const newRun = pathname.match(/^\/api\/new-run\/(start|cancel)$/)?.[1]
-    if (newRun && request.method === 'POST') {
-      if (!fromOwnPage(request, newRun)) return send(response, 403, 'text/plain', 'Forbidden')
-      return newRunAction(newRun, query.get('url') ?? '', response)
-    }
 
     // /api/runs/<name>/listings and /files/<name>/<file>
     const [, first, second, third, fourth] = pathname.split('/')

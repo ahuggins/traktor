@@ -3,9 +3,8 @@ import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import {isSiteError} from '../src/browser'
 import {findRun, newRun, unfinishedRuns} from '../src/runs'
-import {scrape} from '../src/scrape'
+import {isSiteError, scrape} from '../src/scrape'
 import {readSkipped} from '../src/skipped'
 
 const fixture = readFileSync(path.resolve(__dirname, 'fixtures/results-page.html'), 'utf8')
