@@ -35,7 +35,8 @@
     "build": "node -e \"fs.rmSync('dist', {recursive: true, force: true})\" && tsc -b && npm run build -w web",
     "start": "npm run build && electron .",
     "test": "mocha --forbid-only \"test/**/*.test.ts\"",
-    "dist": "npm run build && electron-builder --mac --publish never"
+    "dist": "npm run build && electron-builder --mac --publish never",
+    "pretest": "npm run build"
   },
   "build": {
     "appId": "com.ahuggins.traktor",
