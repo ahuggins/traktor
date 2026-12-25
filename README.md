@@ -6,7 +6,12 @@ Saves auction results for tractors from [Machinery Pete](https://www.machinerype
 
 1. Download [Traktor.dmg](https://github.com/ahuggins/traktor/releases/latest/download/Traktor.dmg).
 2. Open it and drag **Traktor** into **Applications**.
+
+   <img src="img/install.png" alt="Drag Traktor.app onto the Applications folder" width="500">
+
 3. Open Traktor. The first time, your Mac will say it can't check the app. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+   <img src="img/override.png" alt="The Open Anyway button in Privacy & Security" width="500">
 
 Nothing else to install.
 
