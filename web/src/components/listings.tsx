@@ -51,11 +51,11 @@ export function Listings({listings}: {listings: Listing[] | null}) {
   const page = Math.min(chosenPage, pageCount)
   const onPage = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
-  const top = useRef<HTMLElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   function turnTo(next: number) {
     setPage(next)
     // the page buttons are at the bottom, so go back up to the first row
-    top.current?.scrollIntoView()
+    scroller.current?.scrollTo(0, 0)
   }
 
   function toggle(id: string) {
@@ -65,15 +65,18 @@ export function Listings({listings}: {listings: Listing[] | null}) {
   }
 
   return (
-    <section ref={top} className="space-y-2">
+    // fills what is left of the window, so only the table scrolls
+    <section className="flex min-h-[360px] flex-1 flex-col gap-2">
       <ListingFilters listings={listings ?? []} filters={filters} onChange={next => { setFilters(next); setPage(1) }} />
       <p className="text-muted-foreground">
         {listings ? `${rows.length} of ${listings.length} listings. Click a row for details.` : 'Loading listings…'}
       </p>
+      {/* the table's own wrapper mustn't scroll, or the column names couldn't stay at the top of this one */}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-auto overscroll-contain [&_[data-slot=table-container]]:overflow-visible">
       {/* fixed widths, so opening a row never moves the columns */}
       <Table className="table-fixed">
         <colgroup><col style={{width: '4%'}} />{columns.map(column => <col key={column.name} style={{width: column.width}} />)}</colgroup>
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10 bg-background shadow-[0_1px_0_var(--border)]">
           <TableRow className="hover:bg-transparent">
             <TableHead><span className="sr-only">Details</span></TableHead>
             {columns.map(column => (
@@ -101,16 +104,17 @@ export function Listings({listings}: {listings: Listing[] | null}) {
       </Table>
       {listings && rows.length === 0 && <p className="py-6 text-center text-muted-foreground">No listings match.</p>}
       {pageCount > 1 && <PageNumbers page={page} count={pageCount} onChange={turnTo} />}
+      </div>
     </section>
   )
 }
 
 function Row({listing, striped, open, onToggle}: {listing: Listing; striped: boolean; open: boolean; onToggle: () => void}) {
-  const highlight = 'bg-green-700/15 hover:bg-green-700/15 shadow-[inset_3px_0] shadow-green-700'
+  const highlight = 'bg-blue-600/15 hover:bg-blue-600/15 shadow-[inset_3px_0] shadow-blue-600'
 
   return (
     <>
-      <TableRow data-open={open} onClick={onToggle} className={cn('cursor-pointer hover:bg-foreground/10', striped && 'bg-foreground/[0.04]', open && `border-b-0 has-aria-expanded:bg-green-700/15 ${highlight}`)}>
+      <TableRow data-open={open} onClick={onToggle} className={cn('cursor-pointer hover:bg-foreground/10', striped && 'bg-foreground/[0.04]', open && `border-b-0 has-aria-expanded:bg-blue-600/15 ${highlight}`)}>
         <TableCell className="px-1">
           {/* a real button, so rows open from the keyboard; its click reaches the row */}
           <Button variant="ghost" size="icon-xs" aria-expanded={open} aria-label={`Details for ${listing.title}`}>

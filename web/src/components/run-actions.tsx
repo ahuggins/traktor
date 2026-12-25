@@ -7,7 +7,7 @@ import {Run} from '@/runs'
 export function ResumeButton({run}: {run: Run}) {
   return (
     <ActionButton run={run} action="resume" label="Resume this job" busy="Starting…" icon={<Play />}
-      className="bg-green-700 text-white hover:bg-green-800" />
+      className="bg-blue-600 text-white hover:bg-blue-700" />
   )
 }
 

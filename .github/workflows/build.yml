@@ -10,31 +10,28 @@ concurrency: build-${{ github.ref }}
 
 jobs:
   build:
-    # the people using Traktor are on Macs, but Mac runners can be slow to get
-    runs-on: ubuntu-latest
+    # a Mac app has to be built and signed on a Mac
+    runs-on: macos-latest
     outputs:
-      version: ${{ steps.pack.outputs.version }}
+      version: ${{ steps.package.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # also builds, through the "prepare" script
       - run: npm install
-      # skips "posttest", which runs the linter
-      - run: npm test --ignore-scripts
-      # the package people install, numbered as the next release
-      - id: pack
+      - run: npm test
+      # the app people download, numbered as the next release
+      - id: package
         run: |
           version=$(node .github/next-version.js)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           npm version "$version" --no-git-tag-version --ignore-scripts --allow-same-version --workspaces=false
-          npm pack --ignore-scripts
-          mv traktor-*.tgz traktor.tgz
+          npm run dist
       - uses: actions/upload-artifact@v7
         with:
           name: traktor
-          path: traktor.tgz
+          path: release/Traktor.dmg
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -46,7 +43,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: traktor
-      - run: gh release create "v$VERSION" traktor.tgz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --generate-notes
+      - run: gh release create "v$VERSION" Traktor.dmg --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}

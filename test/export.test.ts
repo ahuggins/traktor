@@ -3,7 +3,7 @@ import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import {getFiletype, getRunsDirectory, setFiletype, setRunsDirectory} from '../src/config'
+import {getFiletype, getRunsDirectory, getTheme, setFiletype, setRunsDirectory, setTheme} from '../src/config'
 import {exportAs} from '../src/export'
 import {parseListings} from '../src/parser'
 import {saveListings} from '../src/store'
@@ -23,6 +23,12 @@ describe('filetype', () => {
     expect(getFiletype(directory)).to.equal('jsonl')
     setFiletype('csv', directory)
     expect(getFiletype(directory)).to.equal('csv')
+  })
+
+  it('follows the system theme until one is chosen', () => {
+    expect(getTheme(directory)).to.equal('system')
+    setTheme('dark', directory)
+    expect(getTheme(directory)).to.equal('dark')
   })
 
   it('keeps one setting when the other changes', () => {

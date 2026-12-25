@@ -2,7 +2,7 @@
 *-error.log
 /.nyc_output
 /dist
-/lib
+/release
 /package-lock.json
 /tmp
 /yarn.lock
